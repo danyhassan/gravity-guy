@@ -1480,7 +1480,37 @@ void LoadDroneSprites() {
     LoadSpriteAsset(SpriteDroneSheet);
 }
 
+void LoadTerrainSprites() {
+    LoadSpriteAsset(SpriteTerrainTiles);
+}
+
+
+void DrawVectorTerrainPiece(Rectangle bounds);
+
 void DrawTerrainPiece(Rectangle bounds) {
+#ifdef USE_VECTOR_ART
+    DrawVectorTerrainPiece(bounds);
+#else
+    const bool ceilingSide = bounds.y <= FLOOR_Y * 0.5f;
+    constexpr float tileSize = 64.0f;
+    for (float y = bounds.y; y < bounds.y + bounds.height; y += tileSize) {
+        const float height = min(tileSize, bounds.y + bounds.height - y);
+        for (float x = bounds.x; x < bounds.x + bounds.width; x += tileSize) {
+            const float width = min(tileSize, bounds.x + bounds.width - x);
+            Rectangle destination = {x, y, width, height};
+            if (!DrawFrame(SpriteTerrainTiles, 0, 4, destination,
+                           {width * 0.5f, height * 0.5f}, 0.0f, WHITE,
+                           ceilingSide))
+                DrawVectorTerrainPiece(bounds);
+            else
+                continue;
+            return;
+        }
+    }
+#endif
+}
+
+void DrawVectorTerrainPiece(Rectangle bounds) {
     bool floorSide = bounds.y > FLOOR_Y * 0.5f;
     Color stone = darkMode ? Color{57, 68, 80, 255} : Color{105, 117, 122, 255};
     Color shade = darkMode ? Color{35, 44, 56, 255} : Color{78, 89, 94, 255};
@@ -2280,6 +2310,7 @@ int main() {
     LoadRunnerSprites();
     LoadBossSprites();
     LoadDroneSprites();
+    LoadTerrainSprites();
     SetRandomSeed(static_cast<unsigned int>(GetTime() * 1000.0));
     InitAudioDevice();
     if (IsAudioDeviceReady()) {
