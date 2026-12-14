@@ -108,6 +108,8 @@ and leaderboard entries. Keep this file if you want to keep your progress.
 
 The game does not use accounts or online authentication; this save file stays on your device.
 
+Run speed increases gradually with distance, up to 2×. Adjust **Manual Speed** in Settings at any time to change the starting speed; the combined speed is capped at 3×.
+
 ## Getting started
 
 ### Run a provided Windows build
