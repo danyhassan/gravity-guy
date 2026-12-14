@@ -106,6 +106,8 @@ Your progress is stored in `gravity_guy_save.dat` in the game's working
 directory. It contains your XP, skin ownership and selection, streak/run stats,
 and leaderboard entries. Keep this file if you want to keep your progress.
 
+The game does not use accounts or online authentication; this save file stays on your device.
+
 ## Getting started
 
 ### Run a provided Windows build
