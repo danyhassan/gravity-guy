@@ -210,13 +210,17 @@ void UnloadSpriteAssets() {
 }
 
 bool DrawFrame(SpriteAssetIndex asset, int frameIndex, int frameCount,
-               Rectangle destination, Vector2 origin, float rotation, Color tint) {
+               Rectangle destination, Vector2 origin, float rotation, Color tint,
+               bool flipVertical = false) {
     const Texture2D& texture = spriteTextures[asset];
     if (texture.id == 0 || frameCount <= 0 || texture.width % frameCount != 0) return false;
     const int frameWidth = texture.width / frameCount;
     frameIndex = ((frameIndex % frameCount) + frameCount) % frameCount;
-    Rectangle source = {static_cast<float>(frameIndex * frameWidth), 0.0f,
-                        static_cast<float>(frameWidth), static_cast<float>(texture.height)};
+    Rectangle source = {static_cast<float>(frameIndex * frameWidth),
+                        flipVertical ? static_cast<float>(texture.height) : 0.0f,
+                        static_cast<float>(frameWidth),
+                        flipVertical ? -static_cast<float>(texture.height)
+                                     : static_cast<float>(texture.height)};
     DrawTexturePro(texture, source, destination, origin, rotation, tint);
     return true;
 }
@@ -1312,7 +1316,7 @@ void DrawBackdrop() {
     }
 }
 
-void DrawRunner(const Runner& player) {
+void DrawVectorRunner(const Runner& player) {
     float x = player.body.x;
     float y = player.body.y;
     Color runnerColor = player.tint;
@@ -1417,6 +1421,41 @@ void DrawRunner(const Runner& player) {
 
 float SnapToRenderPixel(float value) {
     return roundf(value * canvasScale) / canvasScale;
+}
+
+
+void DrawRunner(const Runner& player) {
+#ifdef USE_VECTOR_ART
+    DrawVectorRunner(player);
+#else
+    const float x = player.body.x;
+    const float centerY = player.body.y + player.body.height * 0.5f;
+    Color tint = player.tint;
+    if (partyMode)
+        tint = ColorFromHSV(fmodf(static_cast<float>(GetTime()) * 130.0f + x, 360.0f),
+                            0.82f, 1.0f);
+    if (player.controlled && cheatInvincible) {
+        DrawEllipseLines(static_cast<int>(x + player.body.width * 0.5f),
+                         static_cast<int>(centerY), player.body.width * 0.8f,
+                         player.body.height * 0.78f, Fade(Color{75, 235, 248, 255}, 0.9f));
+        DrawEllipseLines(static_cast<int>(x + player.body.width * 0.5f),
+                         static_cast<int>(centerY), player.body.width * 0.92f,
+                         player.body.height * 0.86f, Fade(Color{75, 235, 248, 255}, 0.5f));
+    }
+    const int frame = player.grounded
+        ? static_cast<int>(fabsf(player.animation * 1.35f)) % 4
+        : (player.flipTimer < 1.0f ? 4 : 5);
+    const float height = max(1.0f, player.body.height * fabsf(player.flipVerticalScale));
+    Rectangle destination = {x, centerY - height * 0.5f, player.body.width, height};
+    if (!DrawFrame(SpriteRunnerSheet, frame, 6, destination,
+                   {player.body.width * 0.5f, height * 0.5f}, 0.0f, tint,
+                   player.flipVerticalScale < 0.0f))
+        DrawVectorRunner(player);
+#endif
+}
+
+void LoadRunnerSprites() {
+    LoadSpriteAsset(SpriteRunnerSheet);
 }
 
 void DrawTerrainPiece(Rectangle bounds) {
@@ -2211,6 +2250,7 @@ int main() {
     }
     LoadPlanetSprites();
     LoadFlameSprites();
+    LoadRunnerSprites();
     SetRandomSeed(static_cast<unsigned int>(GetTime() * 1000.0));
     InitAudioDevice();
     if (IsAudioDeviceReady()) {
