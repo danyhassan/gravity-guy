@@ -640,7 +640,7 @@ void StepRunner(Runner& player, int index, float dt) {
         PlayCue(flipSound);
     }
     if (player.flipTimer < 1.0f) {
-        player.flipTimer = min(1.0f, player.flipTimer + dt / 0.32f);
+        player.flipTimer = min(1.0f, player.flipTimer + dt / 0.12f);
         float progress = player.flipTimer * player.flipTimer *
                          (3.0f - 2.0f * player.flipTimer);
         player.flipVerticalScale = player.flipStartScale +
