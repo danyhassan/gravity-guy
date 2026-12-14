@@ -647,8 +647,10 @@ void StepRunner(Runner& player, int index, float dt) {
                                    (player.flipTargetScale - player.flipStartScale) * progress;
     }
     player.vy += GRAVITY * static_cast<float>(player.gravity) * dt;
+    float progressionSpeed = min(2.0f, 1.0f + static_cast<float>(roundDistance) / 2500.0f);
+    float totalSpeed = min(3.0f, speedSetting * progressionSpeed);
     float boost = player.controlled && cheatBoost ? 1.35f : 1.0f;
-    player.body.x += player.runSpeed * speedSetting * boost * dt;
+    player.body.x += player.runSpeed * totalSpeed * boost * dt;
     player.body.y += player.vy * dt;
     player.grounded = false;
     for (const Rectangle& platform : platforms) {
@@ -1626,7 +1628,7 @@ void DrawSettings() {
     DrawMenuBackground();
     DrawPanel({250.0f, 78.0f, 780.0f, 570.0f});
     DrawCentered("SETTINGS", 105, 36, darkMode ? RAYWHITE : Color{24, 37, 61, 255});
-    const char* labels[] = {"GAME SPEED", "DIFFICULTY", "SCENERY", "PLAYER SKIN",
+    const char* labels[] = {"MANUAL SPEED", "DIFFICULTY", "SCENERY", "PLAYER SKIN",
                             "COLOR THEME", "SOUND", "RESTART RUN", "BACK / RESUME"};
     Color text = darkMode ? Color{218, 228, 249, 255} : Color{43, 58, 81, 255};
     for (int i = 0; i < 6; ++i) {
