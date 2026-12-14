@@ -1116,7 +1116,7 @@ void DrawDistantPlanet(Vector2 center, float radius, Color surface, Color highli
 #endif
 }
 
-void DrawFallingFlames(float time) {
+void DrawVectorFallingFlames(float time) {
     const float fallCycle = SCREEN_H + 180.0f;
     for (int i = 0; i < 4; ++i) {
         float speed = 48.0f + static_cast<float>((i * 23) % 40);
@@ -1191,6 +1191,52 @@ void DrawFallingFlames(float time) {
                       flameBase.y - normal.y * size * 0.08f},
                      Fade(Color{255, 126, 37, 255}, 0.72f));
     }
+}
+
+
+void DrawFallingFlames(float time) {
+#ifdef USE_VECTOR_ART
+    DrawVectorFallingFlames(time);
+#else
+    if (spriteTextures[SpriteFallingFlame].id == 0) {
+        DrawVectorFallingFlames(time);
+        return;
+    }
+    const float fallCycle = SCREEN_H + 180.0f;
+    for (int i = 0; i < 4; ++i) {
+        float speed = 48.0f + static_cast<float>((i * 23) % 40);
+        float travel = time * speed + static_cast<float>((i * 207) % 900);
+        float fall = fmodf(travel, fallCycle);
+        float y = fall - 90.0f;
+        unsigned int cycle = static_cast<unsigned int>(floorf(travel / fallCycle));
+        unsigned int flameSeed = (static_cast<unsigned int>(i) + 1U) * 0x9E3779B9U ^
+                                 (cycle + 1U) * 0x85EBCA6BU;
+        flameSeed ^= flameSeed >> 16;
+        flameSeed *= 0x7FEB352DU;
+        flameSeed ^= flameSeed >> 15;
+        unsigned int sizeSeed = flameSeed * 1664525U + 1013904223U;
+        float sizeVariation = static_cast<float>((sizeSeed >> 8) % 1000U) / 1000.0f;
+        float size = 5.0f + sizeVariation * 4.0f;
+        float slantMagnitude = 0.55f + static_cast<float>((flameSeed >> 4) % 46U) * 0.01f;
+        float slant = (flameSeed & 1U) == 0U ? slantMagnitude : -slantMagnitude;
+        float x = fmodf(static_cast<float>(i * 173 + 47) -
+                        cameraX * (0.035f + (i % 3) * 0.012f) +
+                        sinf(time * 0.18f + i) * 8.0f + slant * fall,
+                        static_cast<float>(SCREEN_W));
+        if (x < 0.0f) x += SCREEN_W;
+        float height = size * 3.6f;
+        float width = size * 1.7f;
+        Rectangle destination = {x - width * 0.5f, y - height * 0.5f, width, height};
+        float rotation = atanf(slant) * RAD2DEG;
+        float flicker = 0.82f + 0.18f * sinf(time * 10.0f + i * 2.7f + cycle);
+        DrawFrame(SpriteFallingFlame, 0, 1, destination,
+                  {width * 0.5f, height * 0.5f}, rotation, Fade(WHITE, flicker));
+    }
+#endif
+}
+
+void LoadFlameSprites() {
+    LoadSpriteAsset(SpriteFallingFlame);
 }
 
 void DrawBackdrop() {
@@ -2164,6 +2210,7 @@ int main() {
         bloodSprites.push_back(sprite);
     }
     LoadPlanetSprites();
+    LoadFlameSprites();
     SetRandomSeed(static_cast<unsigned int>(GetTime() * 1000.0));
     InitAudioDevice();
     if (IsAudioDeviceReady()) {
