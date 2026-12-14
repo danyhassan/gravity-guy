@@ -857,7 +857,21 @@ void DrawBossArmorTriangle(Vector2 a, Vector2 b, Vector2 c, Color fill, Color tr
     DrawLineEx(c, a, 1.8f, trim);
 }
 
+
+void DrawVectorRiftWarden(Vector2 center);
+
 void DrawRiftWarden(Vector2 center) {
+#ifdef USE_VECTOR_ART
+    DrawVectorRiftWarden(center);
+#else
+    Rectangle destination = {center.x - 82.0f, center.y - 82.0f, 164.0f, 164.0f};
+    if (!DrawFrame(SpriteRiftWarden, 0, 1, destination,
+                   {82.0f, 82.0f}, 0.0f, WHITE))
+        DrawVectorRiftWarden(center);
+#endif
+}
+
+void DrawVectorRiftWarden(Vector2 center) {
     Color outline = Color{8, 17, 34, 255};
     Color cyan = Color{75, 235, 248, 255};
     Color gold = Color{255, 202, 91, 255};
@@ -1063,9 +1077,9 @@ void DrawVectorZoomedPlanet(Vector2 center, float radius, Color surface, Color h
     DrawCircleLines(centerX, centerY, radius, Fade(lightBand, 0.36f));
     DrawVectorPlanetRingArc({center.x, ringCenterY}, radius * 1.6f, radius * 0.28f,
                       shadow, radius * 0.13f, 0.68f);
-    DrawPlanetRingArc({center.x, ringCenterY}, radius * 1.6f, radius * 0.28f,
+    DrawVectorPlanetRingArc({center.x, ringCenterY}, radius * 1.6f, radius * 0.28f,
                       ringColor, radius * 0.075f, 0.72f);
-    DrawPlanetRingArc({center.x, ringCenterY}, radius * 1.6f, radius * 0.28f,
+    DrawVectorPlanetRingArc({center.x, ringCenterY}, radius * 1.6f, radius * 0.28f,
                       highlight, radius * 0.018f, 0.48f);
 }
 
@@ -1456,6 +1470,10 @@ void DrawRunner(const Runner& player) {
 
 void LoadRunnerSprites() {
     LoadSpriteAsset(SpriteRunnerSheet);
+}
+
+void LoadBossSprites() {
+    LoadSpriteAsset(SpriteRiftWarden);
 }
 
 void DrawTerrainPiece(Rectangle bounds) {
@@ -2251,6 +2269,7 @@ int main() {
     LoadPlanetSprites();
     LoadFlameSprites();
     LoadRunnerSprites();
+    LoadBossSprites();
     SetRandomSeed(static_cast<unsigned int>(GetTime() * 1000.0));
     InitAudioDevice();
     if (IsAudioDeviceReady()) {
