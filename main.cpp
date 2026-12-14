@@ -1476,6 +1476,10 @@ void LoadBossSprites() {
     LoadSpriteAsset(SpriteRiftWarden);
 }
 
+void LoadDroneSprites() {
+    LoadSpriteAsset(SpriteDroneSheet);
+}
+
 void DrawTerrainPiece(Rectangle bounds) {
     bool floorSide = bounds.y > FLOOR_Y * 0.5f;
     Color stone = darkMode ? Color{57, 68, 80, 255} : Color{105, 117, 122, 255};
@@ -1512,6 +1516,9 @@ void DrawWorld() {
         DrawTerrainPiece({left, top, width, height});
     }
     for (const Drone& drone : drones) {
+        if (!DrawFrame(SpriteDroneSheet, drone.riftWisp ? 1 : 0, 2, drone.body,
+                       {drone.body.width * 0.5f, drone.body.height * 0.5f},
+                       0.0f, WHITE)) {
         if (drone.riftWisp) {
             Vector2 center = {drone.body.x + drone.body.width * 0.5f,
                               drone.body.y + drone.body.height * 0.5f};
@@ -1553,6 +1560,8 @@ void DrawWorld() {
             DrawCircleV(center, 2.0f, RAYWHITE);
             DrawLineEx({drone.body.x + 19.0f, center.y},
                        {drone.body.x + 29.0f, center.y}, 2.0f, PALE_ROSE);
+        }
+    
         }
     }
     if (players[0].alive) DrawRunner(players[0]);
@@ -2270,6 +2279,7 @@ int main() {
     LoadFlameSprites();
     LoadRunnerSprites();
     LoadBossSprites();
+    LoadDroneSprites();
     SetRandomSeed(static_cast<unsigned int>(GetTime() * 1000.0));
     InitAudioDevice();
     if (IsAudioDeviceReady()) {
