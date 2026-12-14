@@ -157,7 +157,69 @@ bool audioReady = false;
 Font uiFont{};
 bool customUiFontLoaded = false;
 vector<Texture2D> bloodSprites;
+enum SpriteAssetIndex {
+    SpritePlanetLarge,
+    SpritePlanetDistant,
+    SpriteFallingFlame,
+    SpriteRunnerSheet,
+    SpriteRiftWarden,
+    SpriteDroneSheet,
+    SpriteTerrainTiles,
+    SpriteAssetCount
+};
+Texture2D spriteTextures[SpriteAssetCount]{};
+const char* const spriteAssetPaths[SpriteAssetCount] = {
+    "assets\\sprites\\planet_large.png",
+    "assets\\sprites\\planet_distant_sheet.png",
+    "assets\\sprites\\falling_flame.png",
+    "assets\\sprites\\runner_sheet.png",
+    "assets\\sprites\\rift_warden.png",
+    "assets\\sprites\\drone_sheet.png",
+    "assets\\sprites\\terrain_tiles.png"
+};
+const int spriteAssetWidths[SpriteAssetCount] = {1024, 256, 64, 384, 256, 128, 256};
+const int spriteAssetHeights[SpriteAssetCount] = {512, 128, 64, 64, 256, 64, 64};
 bool helpPopupOpen = false;
+
+void LoadSpriteAsset(SpriteAssetIndex asset) {
+    Texture2D texture = LoadTexture(spriteAssetPaths[asset]);
+    if (texture.id == 0) {
+        TraceLog(LOG_WARNING, "Could not load sprite: %s", spriteAssetPaths[asset]);
+        return;
+    }
+    if (texture.width != spriteAssetWidths[asset] ||
+        texture.height != spriteAssetHeights[asset]) {
+        TraceLog(LOG_WARNING, "Sprite %s is %dx%d; expected %dx%d.",
+                 spriteAssetPaths[asset], texture.width, texture.height,
+                 spriteAssetWidths[asset], spriteAssetHeights[asset]);
+        UnloadTexture(texture);
+        return;
+    }
+    SetTextureFilter(texture, TEXTURE_FILTER_POINT);
+    spriteTextures[asset] = texture;
+}
+
+void LoadPlanetSprites() {
+    LoadSpriteAsset(SpritePlanetLarge);
+    LoadSpriteAsset(SpritePlanetDistant);
+}
+
+void UnloadSpriteAssets() {
+    for (Texture2D& texture : spriteTextures)
+        if (texture.id != 0) UnloadTexture(texture);
+}
+
+bool DrawFrame(SpriteAssetIndex asset, int frameIndex, int frameCount,
+               Rectangle destination, Vector2 origin, float rotation, Color tint) {
+    const Texture2D& texture = spriteTextures[asset];
+    if (texture.id == 0 || frameCount <= 0 || texture.width % frameCount != 0) return false;
+    const int frameWidth = texture.width / frameCount;
+    frameIndex = ((frameIndex % frameCount) + frameCount) % frameCount;
+    Rectangle source = {static_cast<float>(frameIndex * frameWidth), 0.0f,
+                        static_cast<float>(frameWidth), static_cast<float>(texture.height)};
+    DrawTexturePro(texture, source, destination, origin, rotation, tint);
+    return true;
+}
 
 Font UiFont() {
     return IsFontValid(uiFont) ? uiFont : GetFontDefault();
@@ -935,7 +997,7 @@ void DrawSecretMessage() {
     DrawText(secretMessage.c_str(), 410, 130, 18, Fade(PALE_ROSE, alpha));
 }
 
-void DrawPlanetRingArc(Vector2 center, float radiusX, float radiusY, Color color,
+void DrawVectorPlanetRingArc(Vector2 center, float radiusX, float radiusY, Color color,
                        float thickness, float alpha) {
     Vector2 previous = {center.x + radiusX, center.y};
     for (int segment = 1; segment <= 120; ++segment) {
@@ -947,7 +1009,7 @@ void DrawPlanetRingArc(Vector2 center, float radiusX, float radiusY, Color color
     }
 }
 
-void DrawZoomedPlanet(Vector2 center, float radius, Color surface, Color highlight,
+void DrawVectorZoomedPlanet(Vector2 center, float radius, Color surface, Color highlight,
                       Color shadow, Color darkBand, Color lightBand, Color ringColor,
                       float phase) {
     int centerX = static_cast<int>(center.x);
@@ -995,7 +1057,7 @@ void DrawZoomedPlanet(Vector2 center, float radius, Color surface, Color highlig
                     radius * 0.09f, radius * 0.024f, Fade(highlight, 0.18f));
     }
     DrawCircleLines(centerX, centerY, radius, Fade(lightBand, 0.36f));
-    DrawPlanetRingArc({center.x, ringCenterY}, radius * 1.6f, radius * 0.28f,
+    DrawVectorPlanetRingArc({center.x, ringCenterY}, radius * 1.6f, radius * 0.28f,
                       shadow, radius * 0.13f, 0.68f);
     DrawPlanetRingArc({center.x, ringCenterY}, radius * 1.6f, radius * 0.28f,
                       ringColor, radius * 0.075f, 0.72f);
@@ -1003,7 +1065,7 @@ void DrawZoomedPlanet(Vector2 center, float radius, Color surface, Color highlig
                       highlight, radius * 0.018f, 0.48f);
 }
 
-void DrawDistantPlanet(Vector2 center, float radius, Color surface, Color highlight,
+void DrawVectorDistantPlanet(Vector2 center, float radius, Color surface, Color highlight,
                        Color shadow, Color bandColor, float alpha) {
     int centerX = static_cast<int>(center.x);
     int centerY = static_cast<int>(center.y);
@@ -1019,6 +1081,39 @@ void DrawDistantPlanet(Vector2 center, float radius, Color surface, Color highli
     DrawEllipse(static_cast<int>(center.x + radius * 0.32f), centerY,
                 radius * 0.5f, radius * 0.86f, Fade(shadow, alpha * 0.2f));
     DrawCircleLines(centerX, centerY, radius, Fade(highlight, alpha * 0.35f));
+}
+
+
+void DrawZoomedPlanet(Vector2 center, float radius, Color surface, Color highlight,
+                      Color shadow, Color darkBand, Color lightBand, Color ringColor,
+                      float phase) {
+#ifdef USE_VECTOR_ART
+    DrawVectorZoomedPlanet(center, radius, surface, highlight, shadow,
+                           darkBand, lightBand, ringColor, phase);
+#else
+    const float width = radius * 3.6f;
+    const float height = radius * 1.8f;
+    Rectangle destination = {center.x - width * 0.5f, center.y - height * 0.5f,
+                             width, height};
+    if (!DrawFrame(SpritePlanetLarge, 0, 1, destination,
+                   {width * 0.5f, height * 0.5f}, phase * RAD2DEG, WHITE))
+        DrawVectorZoomedPlanet(center, radius, surface, highlight, shadow,
+                               darkBand, lightBand, ringColor, phase);
+#endif
+}
+
+void DrawDistantPlanet(Vector2 center, float radius, Color surface, Color highlight,
+                       Color shadow, Color bandColor, float alpha) {
+#ifdef USE_VECTOR_ART
+    DrawVectorDistantPlanet(center, radius, surface, highlight, shadow, bandColor, alpha);
+#else
+    const float diameter = radius * 2.0f;
+    Rectangle destination = {center.x - radius, center.y - radius, diameter, diameter};
+    const int frame = radius > 40.0f ? 0 : 1;
+    if (!DrawFrame(SpritePlanetDistant, frame, 2, destination,
+                   {radius, radius}, 0.0f, Fade(WHITE, alpha)))
+        DrawVectorDistantPlanet(center, radius, surface, highlight, shadow, bandColor, alpha);
+#endif
 }
 
 void DrawFallingFlames(float time) {
@@ -2068,6 +2163,7 @@ int main() {
         SetTextureFilter(sprite, TEXTURE_FILTER_BILINEAR);
         bloodSprites.push_back(sprite);
     }
+    LoadPlanetSprites();
     SetRandomSeed(static_cast<unsigned int>(GetTime() * 1000.0));
     InitAudioDevice();
     if (IsAudioDeviceReady()) {
@@ -2205,6 +2301,7 @@ int main() {
     }
     if (customUiFontLoaded) UnloadFont(uiFont);
     for (Texture2D sprite : bloodSprites) UnloadTexture(sprite);
+    UnloadSpriteAssets();
     CloseWindow();
     return 0;
 }
