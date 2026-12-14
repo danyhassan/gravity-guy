@@ -632,7 +632,7 @@ void StepRunner(Runner& player, int index, float dt) {
         player.flipStartScale = player.flipVerticalScale;
         player.flipTargetScale = player.gravity > 0 ? 1.0f : -1.0f;
         player.flipTimer = 0.0f;
-        player.vy = 0.0f;
+        player.vy = 1200.0f * static_cast<float>(player.gravity);
         player.grounded = false;
         AddParticle({player.body.x + player.body.width * 0.5f,
                      player.gravity > 0 ? player.body.y + player.body.height : player.body.y},
@@ -1181,6 +1181,14 @@ void DrawRunner(const Runner& player) {
     float bounce = player.grounded ? sinf(player.animation) * 2.2f : 0.0f;
     float legSwing = player.grounded ? sinf(player.animation * 1.35f) * 7.0f : 2.0f;
     float spriteCenterY = y + PLAYER_H * 0.5f + bounce;
+    if (player.controlled && cheatInvincible) {
+        DrawEllipseLines(static_cast<int>(x + PLAYER_W * 0.5f),
+                         static_cast<int>(spriteCenterY), 30.0f, 42.0f,
+                         Fade(Color{75, 235, 248, 255}, 0.9f));
+        DrawEllipseLines(static_cast<int>(x + PLAYER_W * 0.5f),
+                         static_cast<int>(spriteCenterY), 34.0f, 46.0f,
+                         Fade(Color{75, 235, 248, 255}, 0.5f));
+    }
     auto point = [&](float localX, float localPositionY) {
         float offsetY = localPositionY - PLAYER_H * 0.5f;
         return Vector2{x + localX, spriteCenterY + offsetY * verticalScale};
@@ -2008,6 +2016,11 @@ void UpdateGame(float dt) {
             RegisterRound();
             return;
         }
+    }
+    if (cheatInvincible) {
+        players[0].alive = true;
+        deathSequenceActive = false;
+        deathSequenceTimer = 0.0f;
     }
     if (!players[0].alive && !deathSequenceActive) {
         int runnerIndex = 0;
